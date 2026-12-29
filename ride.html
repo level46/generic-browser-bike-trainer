@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Generic Browser Bike Trainer</title>
+  <meta name="description" content="Control a Bluetooth FTMS smart trainer: GPX route simulation and ERG workouts.">
+  <meta name="theme-color" content="#10182e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/tab.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/install.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="logo.svg" alt="Generic Browser Bike Trainer" width="109" height="58"></div>
+    <div class="conn">
+      <button id="btnTrainer" class="chip" type="button"><span class="dot"></span><span class="lbl">Trainer</span></button>
+      <button id="btnHr" class="chip" type="button"><span class="dot"></span><span class="lbl">HR</span></button>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden>
+    <span id="bannerText"></span>
+    <button id="bannerAction" class="btn sm" type="button" hidden></button>
+    <button id="bannerClose" type="button" aria-label="Dismiss">×</button>
+  </div>
+
+  <main>
+    <section class="metrics">
+      <div class="metric big"><label>Power</label><div><span id="mPower">--</span><small>W</small></div></div>
+      <div class="metric big accent"><label id="mTargetLabel">Grade</label><div><span id="mTarget">--</span><small id="mTargetUnit">%</small></div></div>
+      <div class="metric"><label>Cadence</label><div><span id="mCad">--</span><small>rpm</small></div></div>
+      <div class="metric"><label>Heart rate</label><div><span id="mHr">--</span><small>bpm</small></div></div>
+      <div class="metric"><label>Speed</label><div><span id="mSpeed">0.0</span><small>km/h</small></div></div>
+      <div class="metric"><label>Distance</label><div><span id="mDist">0.00</span><small>km</small></div></div>
+      <div class="metric"><label>Time</label><div><span id="mTime">0:00</span></div></div>
+      <div class="metric"><label id="mExtraLabel">Elevation</label><div><span id="mExtra">--</span><small id="mExtraUnit">m</small></div></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab" data-mode="route" role="tab">GPX route</button>
+      <button type="button" class="tab" data-mode="erg" role="tab">ERG workout</button>
+      <button type="button" class="tab" data-mode="free" role="tab">Free ride</button>
+      <button type="button" class="tab" data-mode="history" role="tab">History</button>
+    </nav>
+
+    <section id="panel-history" class="panel" hidden>
+      <div id="historyStats" class="stat-cards"></div>
+      <canvas id="weeklyChart" class="chart weekly"></canvas>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <section id="panel-route" class="panel">
+      <div class="row">
+        <button id="btnCourse" class="course-pick" type="button" aria-label="Choose a course"></button>
+      </div>
+      <div class="mapwrap" id="mapwrap">
+        <div id="map3d" class="map3d"></div>
+        <div id="ride3d" class="map3d" hidden></div>
+        <div id="miniWrap" class="mini-map" hidden>
+          <div id="miniMap" role="button" tabindex="0" aria-label="Overview map: tap for the whole route or the surroundings" title="Whole route / surroundings"></div>
+          <div id="miniCredit" class="mini-credit"></div>
+          <button id="miniClose" type="button" aria-label="Hide the overview map" title="Hide the overview map">−</button>
+        </div>
+        <button id="miniOpen" class="btn sm mini-open" type="button" aria-label="Show the overview map" title="Show the overview map" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+        <canvas id="map" class="chart map2d" hidden></canvas>
+        <div id="hud" class="hud" aria-live="off">
+          <div class="hud-main">
+            <div><label>Power</label><span><b id="hPower">--</b><small>W</small></span></div>
+            <div class="hud-accent"><label id="hGradeLabel">Grade</label><span><b id="hGrade">--</b><small>%</small></span></div>
+            <div><label>Speed</label><span><b id="hSpeed">0.0</b><small>km/h</small></span></div>
+          </div>
+          <div class="hud-sub">
+            <div><label>Cadence</label><span><b id="hCad">--</b><small>rpm</small></span></div>
+            <div><label>HR</label><span><b id="hHr">--</b><small>bpm</small></span></div>
+            <div><label>Next 500 m</label><span><b id="hNext">--</b><small>%</small></span></div>
+            <div><label>Distance</label><span><b id="hDist">0.00</b><small>km</small></span></div>
+            <div><label>Time</label><span><b id="hTime">0:00</b></span></div>
+            <div><label>To go</label><span><b id="hToGo">--</b><small>km</small></span></div>
+          </div>
+        </div>
+        <div class="map-ctl">
+          <div class="seg sm" role="radiogroup" aria-label="Map view">
+            <label><input type="radio" name="mapView" value="ride"><span>Ride</span></label>
+            <label><input type="radio" name="mapView" value="3d"><span>3D</span></label>
+            <label><input type="radio" name="mapView" value="2d"><span>2D</span></label>
+          </div>
+          <div class="map-ctl-ride" hidden>
+            <button id="btnRideView" class="btn sm" type="button" title="Next camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z"/></svg><span class="lbl">&nbsp;Camera</span></button>
+            <button id="btnRidePreview" class="btn sm" type="button" title="Ride along without the trainer" aria-pressed="false"><span aria-hidden="true">▶</span><span class="lbl">&nbsp;Preview</span></button>
+            <select id="bikeKind" class="sm" aria-label="Bike"><option value="race">Race</option><option value="gravel">Gravel</option><option value="mtb">MTB</option><option value="mini">Mini velo</option></select>
+          </div>
+          <div class="map-ctl-3d">
+            <button id="btnFollow" class="btn sm" type="button" title="Follow me"><span aria-hidden="true">◎</span><span class="lbl">&nbsp;Follow</span></button>
+            <button id="btnOverview" class="btn sm" type="button" title="Whole route"><span aria-hidden="true">⤢</span><span class="lbl">&nbsp;Overview</span></button>
+            <button id="btnBuildings" class="btn sm" type="button" title="3D buildings on / off" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V10l5-4 5 4v11M14 21V4h6v17M2 21h20"/></svg><span class="lbl">&nbsp;Buildings</span></button>
+            <select id="basemap" class="sm" aria-label="Map style"></select>
+          </div>
+          <select id="look" class="sm" aria-label="Look" title="Look of the ride view and the 3D map"></select>
+          <div class="stepper sm" title="Trainer difficulty">
+            <button id="diffDown" type="button" aria-label="Lower trainer difficulty">−</button>
+            <span id="diffVal">50%</span>
+            <button id="diffUp" type="button" aria-label="Raise trainer difficulty">+</button>
+          </div>
+        </div>
+        <div id="mapMsg" class="map-msg" hidden></div>
+      </div>
+      <div class="profile-wrap">
+        <canvas id="profile" class="chart profile" tabindex="0" role="slider" aria-label="Place on the route: drag to choose where to start"></canvas>
+        <button id="btnFromStart" class="btn sm" type="button" title="Back to the start of the route" aria-label="Back to the start of the route" hidden>↺</button>
+      </div>
+      <div class="split">
+        <div id="aheadInfo" class="ahead"></div>
+        <div class="side">
+          <label class="field">Trainer difficulty <output id="diffOut">50%</output>
+            <input type="range" id="difficulty" min="0" max="100" step="5" value="50">
+          </label>
+          <p class="muted small">Scales the grade sent to the trainer. Speed always uses the real grade.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-erg" class="panel" hidden>
+      <div class="row erg-pick">
+        <select id="workoutSelect" aria-label="Workout"></select>
+        <label class="btn file-btn ghost">Import .zwo<input type="file" id="zwoFile" accept=".zwo,.xml" hidden></label>
+        <button id="btnEditWorkout" class="btn ghost" type="button">Edit</button>
+      </div>
+      <div class="ergwrap" id="ergwrap">
+        <canvas id="workoutChart" class="chart workout"></canvas>
+        <div id="hudErg" class="hud" aria-live="off">
+          <div class="hud-main">
+            <div><label>Power</label><span><b id="ePower">--</b><small>W</small></span></div>
+            <div class="hud-accent"><label id="eTargetLabel">Target</label><span><b id="eTarget">--</b><small>W</small></span></div>
+            <div><label>Cadence</label><span><b id="eCad">--</b><small>rpm</small></span></div>
+          </div>
+          <div class="hud-sub">
+            <div><label>Interval left</label><span><b id="eLeft">--</b></span></div>
+            <div><label>Next</label><span><b id="eNext">--</b></span></div>
+            <div><label>HR</label><span><b id="eHr">--</b><small>bpm</small></span></div>
+            <div><label>Time</label><span><b id="eTime">0:00</b></span></div>
+            <div><label>Remaining</label><span><b id="eRemain">--</b></span></div>
+            <div><label>Avg power</label><span><b id="eAvg">--</b><small>W</small></span></div>
+          </div>
+        </div>
+        <div class="map-ctl">
+          <div class="stepper sm" title="Workout intensity">
+            <button id="intDown" type="button" aria-label="Easier">−</button>
+            <span id="intensity">100%</span>
+            <button id="intUp" type="button" aria-label="Harder">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-free" class="panel" hidden>
+      <div class="ergwrap" id="freewrap">
+        <canvas id="freeChart" class="chart workout"></canvas>
+        <div id="hudFree" class="hud" aria-live="off">
+          <div class="hud-main">
+            <div><label>Power</label><span><b id="fPower">--</b><small>W</small></span></div>
+            <div class="hud-accent"><label id="fTargetLabel">Grade</label><span><b id="fTarget">--</b><small id="fTargetUnit">%</small></span></div>
+            <div><label>Cadence</label><span><b id="fCad">--</b><small>rpm</small></span></div>
+          </div>
+          <div class="hud-sub">
+            <div><label>Speed</label><span><b id="fSpeed">0.0</b><small>km/h</small></span></div>
+            <div><label>HR</label><span><b id="fHr">--</b><small>bpm</small></span></div>
+            <div><label>Distance</label><span><b id="fDist">0.00</b><small>km</small></span></div>
+            <div><label>Time</label><span><b id="fTime">0:00</b></span></div>
+            <div><label>Avg power</label><span><b id="fAvg">--</b><small>W</small></span></div>
+            <div><label>Work</label><span><b id="fWork">0</b><small>kJ</small></span></div>
+          </div>
+        </div>
+        <div class="map-ctl free-ctl">
+          <div class="seg sm" role="radiogroup" aria-label="Free ride mode">
+            <label><input type="radio" name="freeKind" value="grade" checked><span>Grade</span></label>
+            <label><input type="radio" name="freeKind" value="power"><span>Power</span></label>
+          </div>
+          <div class="stepper">
+            <button id="freeDown" type="button" aria-label="Easier">−</button>
+            <span id="freeVal">0.0 %</span>
+            <button id="freeUp" type="button" aria-label="Harder">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="actions">
+    <button id="btnStart" class="btn primary" type="button">Start</button>
+    <button id="btnFinish" class="btn danger" type="button" disabled>Finish</button>
+    <button id="btnExport" class="btn ghost" type="button" disabled>Export TCX</button>
+  </footer>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <div class="grid2">
+        <label class="field">FTP (W)<input type="number" name="ftp" min="50" max="600" step="1"></label>
+        <label class="field">Rider weight (kg)<input type="number" name="riderKg" min="30" max="200" step="0.5"></label>
+        <label class="field">Bike weight (kg)<input type="number" name="bikeKg" min="3" max="30" step="0.5"></label>
+        <label class="field">CdA (m²)<input type="number" name="cda" min="0.15" max="0.6" step="0.01"></label>
+        <label class="field">Max grade sent (%)<input type="number" name="maxGrade" min="0" max="25" step="0.5"></label>
+        <label class="field">Min grade sent (%)<input type="number" name="minGrade" min="-25" max="0" step="0.5"></label>
+      </div>
+      <p class="muted small">Grade limits protect against unrideable spikes. Check your trainer's spec for its max simulated incline.</p>
+      <label class="field">MapTiler key (optional, enables satellite 3D map)<input type="text" name="maptilerKey" autocomplete="off" spellcheck="false" placeholder="free at maptiler.com"></label>
+      <hr>
+      <h3 class="sub">Backup</h3>
+      <p class="muted small">Courses and rides are kept in this browser, on this device only. If you clear its data, or the browser does, they are gone. Save them to a file now and then; with it you can also move to another device.</p>
+      <div class="row">
+        <button id="btnBackup" class="btn ghost" type="button">Save everything</button>
+        <label class="btn ghost file-btn">Load a backup<input type="file" id="backupFile" hidden></label>
+      </div>
+      <p id="backupStatus" class="muted small" role="status"></p>
+      <hr>
+      <p class="small">No trainer at hand? Try the app with a simulated one.</p>
+      <button id="btnDemo" class="btn ghost" type="button">Connect demo trainer</button>
+      <div data-install hidden>
+        <hr>
+        <h3 class="sub">Install</h3>
+        <p class="muted small">Puts the app on this device, with its own icon and window.</p>
+        <button class="btn ghost" type="button">Install the app</button>
+      </div>
+      <hr>
+      <h3 class="sub">Privacy</h3>
+      <p class="muted small">This app has no server of its own, no account and no tracking. Maps, terrain and houses come from OpenTopoMap, OpenStreetMap, OpenFreeMap, Terrain Tiles on AWS and, with your own key, MapTiler. These services see your internet address and which area you look at, not your rides, power or heart rate.</p>
+      <p class="muted small">App version <b id="appVersion"></b></p>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+        <button class="btn primary" value="save" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="welcomeDialog">
+    <form method="dialog">
+      <h2>Welcome</h2>
+      <p>This page controls a Bluetooth smart trainer: ride a GPX course with its real gradients, do ERG workouts, or just ride.</p>
+      <p>No trainer at hand? The demo trainer pedals for you, on a sample course.</p>
+      <p class="muted small">Bluetooth works in Chrome and Edge on Android, Mac, Windows and ChromeOS, and in the Bluefy browser on iPhone and iPad. Your rides stay in this browser; Settings has a backup. Maps are loaded from public map services, more on that in Settings under Privacy.</p>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="demo" type="submit">Try the demo trainer</button>
+        <button class="btn primary" value="ok" type="submit">I have a trainer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="coursesDialog" class="courses-dialog">
+    <div class="courses-head">
+      <h2>Courses</h2>
+      <button id="coursesClose" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="courses-tools">
+      <input id="courseSearch" type="search" placeholder="Search courses" aria-label="Search courses">
+      <select id="courseSort" aria-label="Sort courses">
+        <option value="recent">Recently added</option>
+        <option value="ridden">Recently ridden</option>
+        <option value="name">Name</option>
+        <option value="distance">Shortest first</option>
+        <option value="climbing">Most climbing</option>
+      </select>
+      <label class="btn primary file-btn">Import GPX<input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden></label>
+    </div>
+    <div id="courseGrid" class="course-grid"></div>
+  </dialog>
+
+  <dialog id="rideDialog" class="wide">
+    <div class="ride-head">
+      <div>
+        <h2 id="rideTitle"></h2>
+        <div id="rideDate" class="muted small"></div>
+      </div>
+      <button id="rideClose" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="rideStats" class="ride-stat-grid"></div>
+    <canvas id="rideChart" class="chart ride-chart"></canvas>
+    <p id="rideMsg" class="muted small" hidden></p>
+    <div class="dialog-actions">
+      <button id="rideDelete" class="btn danger" type="button">Delete</button>
+      <button id="rideReplay" class="btn" type="button" hidden>3D replay</button>
+      <button id="rideExport" class="btn primary" type="button">Export TCX</button>
+    </div>
+  </dialog>
+
+  <dialog id="replayDialog" class="replay-dialog">
+    <div class="replaywrap">
+      <div id="rpMap" class="map3d"></div>
+      <div class="hud" aria-live="off">
+        <div class="hud-main">
+          <div class="hud-accent"><label>Power</label><b id="rpPower">0</b><small>W</small></div>
+          <div><label>Speed</label><b id="rpSpeed">0.0</b><small>km/h</small></div>
+          <div><label>Grade</label><b id="rpGrade">0.0</b><small>%</small></div>
+        </div>
+        <div class="hud-sub">
+          <div><label>Time</label><b id="rpTimeHud">0:00</b></div>
+          <div><label>Distance</label><b id="rpDist">0.00</b><small>km</small></div>
+          <div><label>HR</label><b id="rpHr">—</b></div>
+          <div><label>Cadence</label><b id="rpCad">—</b></div>
+          <div><label>Elevation</label><b id="rpEle">—</b><small>m</small></div>
+          <div><label>To go</label><b id="rpLeft">0.00</b><small>km</small></div>
+        </div>
+      </div>
+      <p id="rpMsg" class="map-msg" hidden></p>
+    </div>
+    <div class="replay-bar">
+      <div class="replay-profile">
+        <canvas id="rpProfile"></canvas>
+        <input id="rpSeek" type="range" min="0" max="1000" value="0" aria-label="Position in the ride">
+      </div>
+      <div class="replay-row">
+        <button id="rpPlay" class="btn primary rp-play" type="button" aria-label="Play">▶</button>
+        <div class="rp-info"><b id="rpTitle"></b><span id="rpClock" class="muted small"></span></div>
+        <select id="rpSpeedSel" class="sm" aria-label="Playback speed"></select>
+        <button id="rpFollow" class="btn sm" type="button" title="Chase camera">◎ Follow</button>
+        <button id="rpOverview" class="btn sm" type="button" title="Whole ride">⤢ Overview</button>
+        <button id="rpClose" class="icon-btn" type="button" aria-label="Close replay">×</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="renameDialog">
+    <form method="dialog" id="renameForm">
+      <h2>Rename course</h2>
+      <label class="field">Name<input type="text" id="renameInput" maxlength="120" autocomplete="off" required></label>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="workoutDialog">
+    <form method="dialog" id="workoutForm">
+      <h2>Edit workout</h2>
+      <label class="field">Name<input type="text" id="wName"></label>
+      <label class="field">Steps<textarea id="wText" rows="10" spellcheck="false"></textarea></label>
+      <p class="muted small">One step per line: <code>10m 55%</code> · ramp <code>5m 50%-75%</code> · watts <code>30s 300W</code> · repeat <code>4x(4m 110%, 3m 50%)</code> · no target <code>5m free</code>. Durations: <code>1h</code>, <code>2m30s</code>, <code>45s</code>.</p>
+      <p id="wError" class="error small" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel" type="submit">Cancel</button>
+        <button class="btn primary" id="wSave" value="save" type="submit">Use workout</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

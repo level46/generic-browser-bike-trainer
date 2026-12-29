@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generic Browser Bike Trainer: indoor cycling in the browser</title>
+<meta name="description" content="Ride GPX courses on your smart trainer, through a landscape made from real maps and drawn like a comic. Free, in the browser, no account.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#10182e">
+<link rel="canonical" href="https://level46.github.io/generic-browser-bike-trainer/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Generic Browser Bike Trainer">
+<meta property="og:url" content="https://level46.github.io/generic-browser-bike-trainer/">
+<meta property="og:title" content="Generic Browser Bike Trainer: indoor cycling like a comic">
+<meta property="og:description" content="Ride GPX courses on your smart trainer, through a landscape made from real maps and drawn like a comic. Free, in the browser, no account.">
+<meta property="og:image" content="https://level46.github.io/generic-browser-bike-trainer/docs/marketing/img/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cyclist in a blue jersey riding along a stream, drawn like a comic">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/tab.svg" type="image/svg+xml">
+<script type="module" src="js/install.js"></script>
+<style>
+@font-face { font-family: "Slot Head"; src: url("slotboard.ttf") format("truetype"); ascent-override: 91%; descent-override: 21%; line-gap-override: 0%; font-display: swap }
+:root { --ink: #10182e; --plate: #1d2a4b; --line: #fbfaf6; --hot: #e5316b; --sun: #ffd23a; --mute: #b3bfdc; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--ink); color: #fff; font: 18px/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif; overflow-x: hidden }
+.in { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) }
+h1, h2, dd, .play { font-family: "Slot Head", "Arial Narrow", sans-serif; font-style: italic; font-weight: 400; line-height: 1; margin: 0 }
+h1 { font-size: clamp(38px, 6.4vw, 88px); text-wrap: balance }
+h2 { font-size: clamp(32px, 4.2vw, 56px); text-wrap: balance }
+p { margin: .8em 0 0; max-width: 56ch; text-wrap: pretty }
+a { color: inherit; text-decoration-color: var(--hot); text-underline-offset: 4px }
+a:focus-visible { outline: 3px solid var(--sun); outline-offset: 5px }
+/* the printed dots of the menu, fading out below the title */
+header { position: relative; padding: clamp(28px, 5vw, 64px) 0 0 }
+header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle, #2a4a86 32%, transparent 35%) 0 0 / 14px 14px, radial-gradient(circle, #2a4a86 32%, transparent 35%) 7px 7px / 14px 14px; -webkit-mask: linear-gradient(200deg, #000, transparent 62%); mask: linear-gradient(200deg, #000, transparent 62%) }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 20px clamp(28px, 5vw, 72px); align-items: center; margin-bottom: clamp(30px, 4vw, 52px) }
+.logo { display: block; width: clamp(190px, 25vw, 330px); height: auto }
+.top p { font-size: 20px }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px }
+.play { display: inline-block; background: var(--hot); color: #fff; text-decoration: none; font-size: 40px; padding: 14px 34px 12px; border-radius: 9px; box-shadow: 0 5px 0 #8c1440 }
+.play.get { border: 0; background: var(--plate); box-shadow: 0 5px 0 #080d1b; cursor: pointer }
+.play.get:hover { background: #2a3a63 }
+.play.get:active { box-shadow: 0 1px 0 #080d1b }
+.play[hidden] { display: none }
+.play:hover { background: #f0467d }
+.play:active { translate: 0 4px; box-shadow: 0 1px 0 #8c1440 }
+/* pictures sit in the frame the displays of the game have */
+figure { margin: 0; min-width: 0 }
+.pic { display: block; border-radius: 6px; border: 3px solid var(--line); box-shadow: 0 0 0 3px #060a16, 9px 10px 0 2px #060a16; cursor: zoom-in }
+img { display: block; max-width: 100%; height: auto }
+.pic img { width: 100%; border-radius: 3px }
+figcaption { margin-top: 17px; color: var(--mute); font-size: 16px }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: clamp(40px, 5vw, 64px) 0 0 }
+.facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end }
+.facts dt { color: var(--mute) }
+dd { font-size: clamp(44px, 6vw, 80px); color: var(--sun) }
+section { padding-top: clamp(76px, 9vw, 132px) }
+.wide { margin-top: 34px }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 34px; margin-top: 34px }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 30px; margin-top: 34px }
+.side { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 34px clamp(28px, 4.5vw, 64px); align-items: center }
+.side.turn { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) }
+.side.turn > div:first-child { order: 2 }
+.phones { display: grid; grid-template-columns: repeat(2, minmax(0, 270px)); gap: 34px }
+.steps { margin: 0; padding-left: 1.3em; max-width: 56ch }
+.steps li { margin-top: .7em; padding-left: .3em }
+.steps li::marker { color: var(--sun); font-weight: 700 }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px }
+.steps code { background: var(--plate); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere }
+pre { margin: 0; padding: 22px 24px; background: #060a16; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6 }
+table { border-collapse: collapse; margin-top: 28px; width: 100%; max-width: 620px; font-variant-numeric: tabular-nums }
+caption { text-align: left; color: var(--mute); font-size: 16px; padding-bottom: 8px }
+th, td { text-align: right; padding: 9px 0 9px 14px; border-bottom: 1px solid #33436c } th:first-child, td:first-child { text-align: left; padding-left: 0 } th { font-weight: 600 } td { white-space: nowrap } td:last-child { color: var(--sun) }
+.all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(28px, 4vw, 56px); margin-top: 38px }
+h3 { font-size: 21px; line-height: 1.3; margin: 0; color: var(--sun) }
+.all ul { margin: 10px 0 0; padding: 0; list-style: none } .all li { margin-top: 7px; line-height: 1.45 }
+.end { margin-top: clamp(80px, 10vw, 140px); background: var(--plate); padding: clamp(44px, 6vw, 80px) 0 }
+.small { color: var(--mute); font-size: 16px }
+@media (max-width: 800px) {
+  .top, .two, .three, .side, .side.turn, .all { grid-template-columns: minmax(0, 1fr) }
+  .side.turn > div:first-child { order: 0 }
+  .facts { grid-template-columns: 1fr 1fr }
+  .phones { grid-template-columns: 1fr 1fr; gap: 22px }
+  table { font-size: 15px } th, td { padding-left: 9px }
+  pre { padding: 16px; font-size: 13px } pre code { font-size: inherit }
+}
+@media (prefers-reduced-motion: no-preference) { .play { transition: translate .08s, box-shadow .08s } }
+@page { size: A4; margin: 12mm }
+@media print {
+  :root { --ink: #fff; --plate: #fff; --line: #ddd; --mute: #555; --sun: #b3164c; color-scheme: light }
+  body { color: #111; font-size: 11pt } header::before { display: none } .pic { box-shadow: none; border-width: 1px }
+  section, .end { padding: 0; margin-top: 11mm } figure, .side, .facts, .make, .all > div, table, .end { break-inside: avoid } .end .go { display: none } .steps code, pre { background: #f3f3f3; font-size: 9.5pt } h2 { break-after: avoid; font-size: 24pt }
+}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top">
+    <img class="logo" src="logo.svg" width="330" height="176" alt="Generic Browser Bike Trainer">
+    <div>
+      <h1>Ride outside, indoors</h1>
+      <p>Connect your smart trainer, load a course and ride it. The resistance follows the real hills, and the landscape around you comes from real maps. It runs in the browser and costs nothing.</p>
+      <div class="go"><a class="play" href="ride.html">Ride</a><button class="play get" type="button" data-install hidden>Install</button><span class="small">No account, no ads. No trainer? Try it with the built-in demo.</span></div>
+    </div>
+  </div>
+  <figure><a class="pic" href="docs/marketing/img/hero-2x.webp"><img src="docs/marketing/img/hero.webp" srcset="docs/marketing/img/hero.webp 1600w, docs/marketing/img/hero-2x.webp 2492w" sizes="(max-width: 1320px) 94vw, 1240px" width="1600" height="909" alt="Cyclist from behind on a mountain road, with houses, fir trees and peaks ahead, and power, grade and speed on top"></a></figure>
+  <dl class="facts">
+    <div><dt>looks</dt><dd>3</dd></div>
+    <div><dt>cameras</dt><dd>5</dd></div>
+    <div><dt>kinds of bike</dt><dd>4</dd></div>
+    <div><dt>ready-made workouts</dt><dd>6</dd></div>
+  </dl>
+</div></header>
+<main class="in">
+
+<section>
+  <h2>Any road you have a GPX file for</h2>
+  <p>Import a course, even one from your last holiday. The app turns its heights into resistance, builds the land around it and shows every climb in the profile.</p>
+  <div class="wide"><figure><a class="pic" href="docs/marketing/img/start-2x.webp"><img src="docs/marketing/img/start.webp" srcset="docs/marketing/img/start.webp 1600w, docs/marketing/img/start-2x.webp 2400w" sizes="(max-width: 1320px) 94vw, 1240px" width="1600" height="1200" loading="lazy" alt="Start screen with the course Mountain pasture, its coloured elevation profile and a large button to connect the trainer"></a></figure></div>
+</section>
+
+<section>
+  <h2>Woods, water and houses, where they really are</h2>
+  <p>Hills come from open terrain data, everything else from OpenStreetMap. Paved roads are grey, gravel is yellow.</p>
+  <div class="two">
+    <figure><a class="pic" href="docs/marketing/img/lake-2x.webp"><img src="docs/marketing/img/lake.webp" srcset="docs/marketing/img/lake.webp 1280w, docs/marketing/img/lake-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="Cyclist on a road between two arms of a lake, mountains behind"></a><figcaption>Across the lake</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/wood-2x.webp"><img src="docs/marketing/img/wood.webp" srcset="docs/marketing/img/wood.webp 1280w, docs/marketing/img/wood-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="Cyclist on a gravel road through tall fir trees"></a><figcaption>Gravel through the forest</figcaption></figure>
+  </div>
+</section>
+
+<section class="side">
+  <div><h2>Tough climb? Turn it down</h2><p>Trainer difficulty decides how much of the slope you feel. At 50 %, an 8 % climb pedals like 4 %. Your speed is still worked out from the real one.</p><p>You also set the steepest slope the trainer may ever get.</p></div>
+  <figure><a class="pic" href="docs/marketing/img/map-2x.webp"><img src="docs/marketing/img/map.webp" srcset="docs/marketing/img/map.webp 1280w, docs/marketing/img/map-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 58vw, 760px" width="1280" height="727" loading="lazy" alt="Three-dimensional comic map with the course as a blue line up a steep slope, 287 watts"></a><figcaption>The same ride on the 3D map</figcaption></figure>
+</section>
+
+<section>
+  <h2>Look at yourself</h2>
+  <p>Five cameras, from close behind to over the handlebars. Choose a road bike, gravel bike, mountain bike or mini velo.</p>
+  <div class="two">
+    <figure><a class="pic" href="docs/marketing/img/side-2x.webp"><img src="docs/marketing/img/side.webp" srcset="docs/marketing/img/side.webp 1280w, docs/marketing/img/side-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="Cyclist from the side on a gravel road beside a stream"></a><figcaption>From the side</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/eyes-2x.webp"><img src="docs/marketing/img/eyes.webp" srcset="docs/marketing/img/eyes.webp 1280w, docs/marketing/img/eyes-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="View over the handlebars on a road through yellow fields"></a><figcaption>Through your own eyes</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/front-2x.webp"><img src="docs/marketing/img/front.webp" srcset="docs/marketing/img/front.webp 1280w, docs/marketing/img/front-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="Cyclist from the front, riding downhill out of a forest"></a><figcaption>From the front</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/close-2x.webp"><img src="docs/marketing/img/close.webp" srcset="docs/marketing/img/close.webp 1280w, docs/marketing/img/close-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 46vw, 605px" width="1280" height="727" loading="lazy" alt="Cyclist from close behind on a climb between fir trees"></a><figcaption>Close behind, on the climb</figcaption></figure>
+  </div>
+</section>
+
+<section class="side turn">
+  <div><h2>Hold those watts</h2><p>In an ERG workout the trainer keeps the target power, whatever your cadence. Pick a ready-made workout, import a .zwo file or write your own in one line:</p><p><code>5x(3m 118%, 3m 50%)</code></p><p>Too hard today? Make the whole workout easier with one button.</p></div>
+  <figure><a class="pic" href="docs/marketing/img/erg-2x.webp"><img src="docs/marketing/img/erg.webp" srcset="docs/marketing/img/erg.webp 1280w, docs/marketing/img/erg-2x.webp 2400w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 58vw, 760px" width="1280" height="800" loading="lazy" alt="VO2max workout half done: orange blocks for the hard intervals, the real power as a white line on top"></a></figure>
+</section>
+
+<section>
+  <h2>See what you did</h2>
+  <p>Every ride of a minute or more is kept, with power, heart rate, cadence and climbing. Fly over it again in 3D, or export it as a TCX file for other training sites.</p>
+  <div class="three">
+    <figure><a class="pic" href="docs/marketing/img/history-2x.webp"><img src="docs/marketing/img/history.webp" srcset="docs/marketing/img/history.webp 1000w, docs/marketing/img/history-2x.webp 2400w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="750" loading="lazy" alt="History with totals for the week and the month, bars for hours per week and a list of rides"></a><figcaption>Your weeks at a glance</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/ride-2x.webp"><img src="docs/marketing/img/ride.webp" srcset="docs/marketing/img/ride.webp 1000w, docs/marketing/img/ride-2x.webp 2400w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="750" loading="lazy" alt="One ride with its numbers and curves for power and heart rate"></a><figcaption>One ride in detail</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/replay-2x.webp"><img src="docs/marketing/img/replay.webp" srcset="docs/marketing/img/replay.webp 1000w, docs/marketing/img/replay-2x.webp 2400w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="625" loading="lazy" alt="Replay: the ridden course as an orange line on a comic map"></a><figcaption>The replay</figcaption></figure>
+  </div>
+</section>
+
+<section class="side">
+  <div><h2>Your phone will do</h2><p>Put it on the handlebars, upright or sideways. On Android the app can go on the home screen like any other.</p><p>Without a connection it still starts, and ERG workouts and free rides work as usual. Only maps and landscape need the internet.</p></div>
+  <div class="phones">
+    <figure><a class="pic" href="docs/marketing/img/phone-2x.webp"><img src="docs/marketing/img/phone.webp" srcset="docs/marketing/img/phone.webp 585w, docs/marketing/img/phone-2x.webp 1170w" sizes="(max-width: 800px) 45vw, 270px" width="585" height="1200" loading="lazy" alt="Ride by the lake on an upright phone"></a></figure>
+    <figure><a class="pic" href="docs/marketing/img/phone-erg-2x.webp"><img src="docs/marketing/img/phone-erg.webp" srcset="docs/marketing/img/phone-erg.webp 585w, docs/marketing/img/phone-erg-2x.webp 1170w" sizes="(max-width: 800px) 45vw, 270px" width="585" height="1200" loading="lazy" alt="ERG workout on an upright phone"></a></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Three ways to draw it</h2>
+  <p>The same bend in each look. Change it at any time, even during a ride.</p>
+  <div class="three">
+    <figure><a class="pic" href="docs/marketing/img/look-comic-2x.webp"><img src="docs/marketing/img/look-comic.webp" srcset="docs/marketing/img/look-comic.webp 1000w, docs/marketing/img/look-comic-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="568" loading="lazy" alt="Mountain road in bright colours with ink lines"></a><figcaption>Comic: bright colours and ink</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/look-manga-2x.webp"><img src="docs/marketing/img/look-manga.webp" srcset="docs/marketing/img/look-manga.webp 1000w, docs/marketing/img/look-manga-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="568" loading="lazy" alt="The same road with fine ink lines and printed dots"></a><figcaption>Manga: finer ink and printed dots</figcaption></figure>
+    <figure><a class="pic" href="docs/marketing/img/look-real-2x.webp"><img src="docs/marketing/img/look-real.webp" srcset="docs/marketing/img/look-real.webp 1000w, docs/marketing/img/look-real-2x.webp 2492w" sizes="(max-width: 800px) 94vw, (max-width: 1320px) 30vw, 392px" width="1000" height="568" loading="lazy" alt="The same road in soft colours without ink lines"></a><figcaption>Real: no ink at all</figcaption></figure>
+  </div>
+</section>
+
+<section class="side turn" id="devices">
+  <div><h2>What you need</h2><p>A smart trainer with Bluetooth that speaks FTMS, the open standard for fitness machines. A heart rate strap is a nice extra.</p><p>A trainer listens to one app at a time, so close other training apps first.</p></div>
+  <div><table><caption>Where Bluetooth works</caption><tr><th>Device</th><th>Browser</th></tr><tr><td>Mac, Windows, ChromeOS</td><td>Chrome, Edge</td></tr><tr><td>Android</td><td>Chrome, Edge</td></tr><tr><td>iPhone, iPad</td><td>Bluefy</td></tr></table></div>
+</section>
+
+<section id="everything">
+  <h2>Everything in the app</h2>
+  <div class="all">
+    <div><h3>Ways to ride</h3><ul><li>GPX courses with their real slopes</li><li>ERG workouts by target power</li><li>Free ride with a slope or power you set</li><li>Demo trainer that pedals for you</li></ul></div>
+    <div><h3>On the road</h3><ul><li>Start anywhere on the course</li><li>Slope now, in 500 m and in 2 km</li><li>Climbing and distance still to go</li><li>Small map in the corner</li><li>3D map and flat map</li></ul></div>
+    <div><h3>Workouts</h3><ul><li>Ready-made, from recovery to VO2max</li><li>Your own, in a short text format</li><li>Percent of FTP or plain watts</li><li>Import of .zwo files</li></ul></div>
+    <div><h3>After the ride</h3><ul><li>Totals per week, month and all time</li><li>Normalized power, TSS and IF</li><li>Replay at up to 300 times the speed</li><li>TCX export</li></ul></div>
+    <div><h3>Safety</h3><ul><li>Limits for the steepest slope up and down</li><li>Difficulty from the ride screen</li><li>You start it yourself, and pause at any moment</li></ul></div>
+    <div><h3>Your data</h3><ul><li>No server, no account, no tracking</li><li>Rides stay in your browser</li><li>One backup file for everything</li><li>Works offline, except for maps and landscape</li></ul></div>
+  </div>
+</section>
+</main>
+
+<footer class="end"><div class="in">
+  <h2>Your rides stay with you</h2>
+  <p>Courses, rides and settings are kept in your browser and nowhere else. If you clear its data they are gone, so save a backup now and then. The map services see your internet address and the area you look at, but not your rides, power or heart rate.</p>
+  <p>Generic Browser Bike Trainer is open source under the MIT licence: use it, change it, share it. The source is on <a href="https://github.com/level46/generic-browser-bike-trainer">GitHub</a>. It changes the resistance of a real machine and comes without any warranty, so ask a doctor first if you are unsure about hard efforts.</p>
+  <div class="go"><a class="play" href="ride.html">Ride</a></div>
+  <p class="small">The courses in the pictures come from a generator, and the rides are made up. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, © <a href="https://openmaptiles.org/">OpenMapTiles</a>, <a href="https://openfreemap.org/">OpenFreeMap</a>. Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen Joerd</a>. Not connected to any maker of trainers or training apps.</p>
+</div></footer>
+</body>
+</html>
